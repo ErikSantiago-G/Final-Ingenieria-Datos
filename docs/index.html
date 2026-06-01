@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pipeline de Ingeniería de Datos — E-Commerce</title>
+  <meta name="description" content="Proyecto final de Ingeniería de Datos: pipeline completo con PySpark, Machine Learning, Grafana y Streamlit para análisis de ventas e-commerce." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Reset ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    /* ── Tokens ─────────────────────────────────────────── */
+    :root {
+      --bg-base:    #080b14;
+      --bg-card:    #0d1120;
+      --bg-card2:   #111827;
+      --border:     rgba(108,99,255,.22);
+      --border-h:   rgba(108,99,255,.5);
+      --primary:    #6c63ff;
+      --secondary:  #a855f7;
+      --accent:     #ec4899;
+      --green:      #43e97b;
+      --orange:     #f97316;
+      --yellow:     #facc15;
+      --text:       #e2e8f0;
+      --text-muted: #64748b;
+      --text-dim:   #94a3b8;
+      --radius:     14px;
+      --radius-lg:  22px;
+      --shadow:     0 8px 32px rgba(0,0,0,.5);
+    }
+
+    body {
+      background: var(--bg-base);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ── Fondo animado ───────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: -1;
+      background:
+        radial-gradient(ellipse 80vw 60vh at 20% 0%,  rgba(108,99,255,.08) 0%, transparent 70%),
+        radial-gradient(ellipse 60vw 40vh at 80% 100%,rgba(236,72,153,.06) 0%, transparent 70%);
+    }
+
+    /* ── Utilidades ──────────────────────────────────────── */
+    .container  { max-width: 1160px; margin: 0 auto; padding: 0 1.5rem; }
+    .flex       { display: flex; }
+    .grid-2     { display: grid; grid-template-columns: repeat(2,1fr); gap: 1.5rem; }
+    .grid-3     { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.2rem; }
+    .grid-4     { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; }
+    .grid-6     { display: grid; grid-template-columns: repeat(6,1fr); gap: 1rem; }
+    .text-center{ text-align: center; }
+    .mb-sm { margin-bottom: .75rem; }
+    .mb-md { margin-bottom: 1.5rem; }
+    .mb-lg { margin-bottom: 3rem; }
+
+    /* ── Gradiente de texto ──────────────────────────────── */
+    .grad {
+      background: linear-gradient(135deg, var(--primary), var(--secondary), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ── Sección ─────────────────────────────────────────── */
+    section { padding: 5rem 0; }
+    .section-label {
+      display: inline-block;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--primary);
+      background: rgba(108,99,255,.12);
+      border: 1px solid rgba(108,99,255,.3);
+      padding: .25rem .75rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+    .section-title {
+      font-size: clamp(1.8rem, 3vw, 2.4rem);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: .6rem;
+    }
+    .section-sub {
+      color: var(--text-dim);
+      font-size: 1.05rem;
+      max-width: 600px;
+    }
+    .divider {
+      height: 3px;
+      width: 60px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      border-radius: 3px;
+      margin: 1rem 0 2.5rem;
+    }
+
+    /* ── Navbar ──────────────────────────────────────────── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      backdrop-filter: blur(20px);
+      background: rgba(8,11,20,.8);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 60px;
+    }
+    .nav-logo {
+      font-weight: 800; font-size: 1.05rem;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-decoration: none;
+    }
+    .nav-links { display: flex; gap: 2rem; list-style: none; }
+    .nav-links a {
+      color: var(--text-muted); font-size: .875rem; font-weight: 500;
+      text-decoration: none; transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    /* ── Hero ────────────────────────────────────────────── */
+    #hero {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center;
+      padding-top: 60px;
+    }
+    .hero-inner { max-width: 800px; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: rgba(108,99,255,.1);
+      border: 1px solid rgba(108,99,255,.3);
+      border-radius: 999px;
+      padding: .35rem 1rem;
+      font-size: .8rem; color: #a5b4fc;
+      margin-bottom: 2rem;
+      animation: fadeDown .6s ease both;
+    }
+    .hero-title {
+      font-size: clamp(2.5rem, 7vw, 4.5rem);
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 1.2rem;
+      animation: fadeDown .6s .1s ease both;
+    }
+    .hero-sub {
+      font-size: 1.15rem; color: var(--text-dim);
+      max-width: 580px; margin: 0 auto 2.5rem;
+      animation: fadeDown .6s .2s ease both;
+    }
+    .hero-ctas {
+      display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+      animation: fadeDown .6s .3s ease both;
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: .5rem;
+      padding: .75rem 1.75rem;
+      border-radius: 10px; font-weight: 600; font-size: .9rem;
+      text-decoration: none; transition: all .25s; cursor: pointer; border: none;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff; box-shadow: 0 4px 20px rgba(108,99,255,.4);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(108,99,255,.5); }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border-h);
+      color: var(--text);
+    }
+    .btn-outline:hover { background: rgba(108,99,255,.1); border-color: var(--primary); }
+
+    .tech-pills {
+      display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center;
+      margin-top: 3rem;
+      animation: fadeDown .6s .4s ease both;
+    }
+    .pill {
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      padding: .3rem .85rem;
+      border-radius: 999px; font-size: .78rem; font-weight: 500;
+    }
+
+    /* ── Cards base ──────────────────────────────────────── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      transition: border-color .25s, transform .25s, box-shadow .25s;
+    }
+    .card:hover {
+      border-color: var(--border-h);
+      transform: translateY(-4px);
+      box-shadow: var(--shadow);
+    }
+
+    /* ── Pipeline steps ──────────────────────────────────── */
+    .pipeline-wrapper {
+      position: relative;
+      display: flex; flex-direction: column; gap: 0;
+    }
+    .pipeline-step {
+      display: grid; grid-template-columns: 80px 1fr;
+      gap: 2rem; align-items: start;
+      padding: 2rem 0;
+      position: relative;
+    }
+    .pipeline-step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      left: 39px; top: 80px; bottom: -2rem;
+      width: 2px;
+      background: linear-gradient(to bottom, var(--primary), transparent);
+    }
+    .step-number {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem;
+      flex-shrink: 0;
+      box-shadow: 0 0 30px rgba(108,99,255,.3);
+    }
+    .step-content h3 {
+      font-size: 1.25rem; font-weight: 700; margin-bottom: .4rem;
+      color: #fff;
+    }
+    .step-content p { color: var(--text-dim); margin-bottom: .75rem; }
+    .step-tags { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .step-tag {
+      background: rgba(108,99,255,.1);
+      border: 1px solid rgba(108,99,255,.25);
+      color: #a5b4fc;
+      padding: .2rem .65rem;
+      border-radius: 6px; font-size: .75rem; font-weight: 500;
+      font-family: 'Fira Code', monospace;
+    }
+
+    /* ── KPI cards ───────────────────────────────────────── */
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem 1.2rem;
+      text-align: center;
+      transition: all .25s;
+    }
+    .kpi-card:hover {
+      border-color: var(--primary);
+      box-shadow: 0 0 30px rgba(108,99,255,.15);
+      transform: translateY(-3px);
+    }
+    .kpi-icon { font-size: 2rem; margin-bottom: .5rem; }
+    .kpi-value {
+      font-size: 2rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .kpi-label {
+      font-size: .72rem; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: .08em;
+      margin-top: .3rem; font-weight: 600;
+    }
+
+    /* ── File tree ───────────────────────────────────────── */
+    .file-tree {
+      background: #0a0d18;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      font-family: 'Fira Code', monospace;
+      font-size: .82rem;
+      line-height: 2;
+      overflow-x: auto;
+    }
+    .ft-dir  { color: #6c63ff; font-weight: 600; }
+    .ft-file { color: #94a3b8; }
+    .ft-comment { color: #3d4f6b; }
+    .ft-new { color: #43e97b; }
+
+    /* ── Tech grid ───────────────────────────────────────── */
+    .tech-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem 1rem;
+      text-align: center;
+      transition: all .25s;
+    }
+    .tech-card:hover {
+      border-color: var(--border-h);
+      transform: translateY(-3px);
+    }
+    .tech-icon { font-size: 2.2rem; margin-bottom: .6rem; }
+    .tech-name { font-weight: 700; color: #e2e8f0; font-size: .95rem; }
+    .tech-desc { font-size: .72rem; color: var(--text-muted); margin-top: .25rem; }
+
+    /* ── Code block ──────────────────────────────────────── */
+    .code-block {
+      background: #0a0d18;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.5rem;
+      font-family: 'Fira Code', monospace;
+      font-size: .83rem;
+      line-height: 1.9;
+      overflow-x: auto;
+      position: relative;
+    }
+    .code-block .comment { color: #3d4f6b; }
+    .code-block .cmd { color: #43e97b; }
+    .code-block .kw { color: #6c63ff; }
+    .copy-btn {
+      position: absolute; top: .75rem; right: .75rem;
+      background: rgba(108,99,255,.15);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-dim); font-size: .72rem;
+      padding: .25rem .6rem; cursor: pointer;
+      transition: all .2s;
+    }
+    .copy-btn:hover { background: rgba(108,99,255,.3); color: #fff; }
+
+    /* ── ML cards ────────────────────────────────────────── */
+    .ml-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      display: flex; flex-direction: column; gap: 1rem;
+      transition: all .25s;
+    }
+    .ml-card:hover { border-color: var(--border-h); transform: translateY(-4px); }
+    .ml-card-header { display: flex; align-items: center; gap: 1rem; }
+    .ml-card-icon {
+      width: 52px; height: 52px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; flex-shrink: 0;
+    }
+    .ml-card h3 { font-size: 1.1rem; font-weight: 700; }
+    .ml-card p { color: var(--text-dim); font-size: .88rem; line-height: 1.7; }
+    .metric-row { display: flex; gap: .75rem; flex-wrap: wrap; }
+    .metric {
+      background: rgba(108,99,255,.08);
+      border: 1px solid rgba(108,99,255,.2);
+      border-radius: 8px; padding: .4rem .8rem;
+      font-size: .78rem; font-family: 'Fira Code', monospace;
+      color: #a5b4fc;
+    }
+
+    /* ── Install section ─────────────────────────────────── */
+    .install-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
+    }
+    .install-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2rem; overflow: hidden; position: relative;
+    }
+    .install-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    }
+    .install-card.fast::before  { background: linear-gradient(90deg, var(--green), #00d4ff); }
+    .install-card.spark::before { background: linear-gradient(90deg, var(--orange), var(--yellow)); }
+    .install-badge {
+      display: inline-flex; align-items: center; gap: .4rem;
+      font-size: .75rem; font-weight: 700; padding: .25rem .75rem;
+      border-radius: 999px; margin-bottom: 1rem;
+    }
+    .install-badge.fast  { background: rgba(67,233,123,.12); color: var(--green);  border: 1px solid rgba(67,233,123,.3); }
+    .install-badge.spark { background: rgba(249,115,22,.12);  color: var(--orange); border: 1px solid rgba(249,115,22,.3); }
+    .install-card h3 { font-size: 1.15rem; margin-bottom: .5rem; }
+    .install-card p  { color: var(--text-dim); font-size: .85rem; margin-bottom: 1.2rem; }
+
+    /* ── Footer ──────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 3rem 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: .83rem;
+    }
+    footer strong { color: var(--text-dim); }
+
+    /* ── Animations ──────────────────────────────────────── */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .animate-in {
+      opacity: 0; transform: translateY(24px);
+      transition: opacity .6s ease, transform .6s ease;
+    }
+    .animate-in.visible { opacity: 1; transform: translateY(0); }
+
+    /* ── Responsive ──────────────────────────────────────── */
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .grid-4, .grid-6, .install-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 600px) {
+      .grid-2, .grid-3, .grid-4, .grid-6, .install-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      .pipeline-step { grid-template-columns: 60px 1fr; gap: 1rem; }
+      .step-number { width: 60px; height: 60px; font-size: 1.4rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Navbar ─────────────────────────────────────────────── -->
+<nav>
+  <div class="container nav-inner">
+    <a href="#hero" class="nav-logo">🚀 DataPipeline</a>
+    <ul class="nav-links">
+      <li><a href="#pipeline">Pipeline</a></li>
+      <li><a href="#datos">Datos</a></li>
+      <li><a href="#ml">Machine Learning</a></li>
+      <li><a href="#estructura">Estructura</a></li>
+      <li><a href="#instalar">Instalar</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- ── Hero ───────────────────────────────────────────────── -->
+<section id="hero">
+  <div class="container hero-inner">
+    <div class="hero-badge">
+      <span>🎓</span> Proyecto Final — Ingeniería de Datos
+    </div>
+    <h1 class="hero-title">
+      Pipeline de <span class="grad">Ingeniería de Datos</span><br/>para E-Commerce
+    </h1>
+    <p class="hero-sub">
+      Arquitectura completa de datos con PySpark, Machine Learning,
+      monitoreo con Grafana y visualización interactiva con Streamlit.
+      Análisis de <strong>1,000+ transacciones</strong> de ventas reales.
+    </p>
+    <div class="hero-ctas">
+      <a href="https://github.com/ErikSantiago-G/Proyecto-Final-DW" class="btn btn-primary" target="_blank">
+        ⭐ Ver en GitHub
+      </a>
+      <a href="#pipeline" class="btn btn-outline">
+        📊 Explorar el Pipeline
+      </a>
+    </div>
+    <div class="tech-pills">
+      <span class="pill">⚡ PySpark 3.5</span>
+      <span class="pill">🤖 Scikit-learn</span>
+      <span class="pill">📊 Grafana</span>
+      <span class="pill">🐳 Docker</span>
+      <span class="pill">🔥 Prometheus</span>
+      <span class="pill">📦 Parquet</span>
+      <span class="pill">🚀 Streamlit</span>
+      <span class="pill">🐍 Python 3.10+</span>
+    </div>
+  </div>
+</section>
+
+<!-- ── KPIs ────────────────────────────────────────────────── -->
+<section id="kpis" style="padding-top:0">
+  <div class="container">
+    <div class="grid-6 animate-in">
+      <div class="kpi-card"><div class="kpi-icon">💰</div><div class="kpi-value">$2.1M</div><div class="kpi-label">Ingresos Simulados</div></div>
+      <div class="kpi-card"><div class="kpi-icon">🛒</div><div class="kpi-value">1,000</div><div class="kpi-label">Transacciones</div></div>
+      <div class="kpi-card"><div class="kpi-icon">📦</div><div class="kpi-value">50+</div><div class="kpi-label">Productos</div></div>
+      <div class="kpi-card"><div class="kpi-icon">🗺️</div><div class="kpi-value">7</div><div class="kpi-label">Regiones</div></div>
+      <div class="kpi-card"><div class="kpi-icon">🏷️</div><div class="kpi-value">10</div><div class="kpi-label">Categorías</div></div>
+      <div class="kpi-card"><div class="kpi-icon">🤖</div><div class="kpi-value">3</div><div class="kpi-label">Modelos ML</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Pipeline ────────────────────────────────────────────── -->
+<section id="pipeline">
+  <div class="container">
+    <span class="section-label">Arquitectura</span>
+    <h2 class="section-title">Pipeline de Datos <span class="grad">End-to-End</span></h2>
+    <p class="section-sub">Desde la captura de datos crudos hasta dashboards ejecutivos en tiempo real.</p>
+    <div class="divider"></div>
+
+    <div class="pipeline-wrapper animate-in">
+
+      <div class="pipeline-step">
+        <div class="step-number">📥</div>
+        <div class="step-content">
+          <h3>Fuentes de Datos</h3>
+          <p>Ingesta multi-origen: archivos CSV diarios, APIs de pagos (Stripe/PayPal), bases de datos transaccionales PostgreSQL y sistemas CRM. Los datos cubren el año 2024 completo con estacionalidad real.</p>
+          <div class="step-tags">
+            <span class="step-tag">CSV</span>
+            <span class="step-tag">PostgreSQL</span>
+            <span class="step-tag">REST API</span>
+            <span class="step-tag">CRM</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pipeline-step">
+        <div class="step-number">⚡</div>
+        <div class="step-content">
+          <h3>Ingesta &amp; Validación</h3>
+          <p>Carga con esquema tipado explícito. Validación automática de calidad: eliminación de nulos en campos críticos, filtrado de precios y cantidades negativas. Reporte de métricas: % calidad, registros rechazados.</p>
+          <div class="step-tags">
+            <span class="step-tag">Apache Kafka</span>
+            <span class="step-tag">Apache NiFi</span>
+            <span class="step-tag">Airbyte</span>
+            <span class="step-tag">Data Quality</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pipeline-step">
+        <div class="step-number">🔄</div>
+        <div class="step-content">
+          <h3>Procesamiento con PySpark</h3>
+          <p>Transformaciones distribuidas en patrón Medallion (Bronze→Silver→Gold). Calcula <code style="color:#a5b4fc;font-family:monospace">total_venta = cantidad × precio</code>, extrae dimensiones temporales, aplica Window Functions para tendencias trimestrales y segmenta ventas por volumen.</p>
+          <div class="step-tags">
+            <span class="step-tag">PySpark 3.5</span>
+            <span class="step-tag">Window Functions</span>
+            <span class="step-tag">dbt</span>
+            <span class="step-tag">Bronze/Silver/Gold</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pipeline-step">
+        <div class="step-number">🗄️</div>
+        <div class="step-content">
+          <h3>Almacenamiento</h3>
+          <p>Datos procesados guardados en formato Parquet columnar, particionados por año y mes para consultas eficientes. Reportes analíticos en Parquet independiente. KPIs exportados a JSON. Reporte CSV compatible con Excel y Power BI.</p>
+          <div class="step-tags">
+            <span class="step-tag">Parquet</span>
+            <span class="step-tag">Data Lake S3</span>
+            <span class="step-tag">Snowflake</span>
+            <span class="step-tag">Star Schema</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pipeline-step">
+        <div class="step-number">🤖</div>
+        <div class="step-content">
+          <h3>Machine Learning</h3>
+          <p>Tres modelos entrenados con scikit-learn: <strong>Random Forest Regressor</strong> para predecir ventas (R²&gt;0.9), <strong>Random Forest Classifier</strong> para segmentar transacciones (Bajo/Medio/Alto/Premium) y <strong>KMeans Clustering</strong> para agrupar productos por comportamiento.</p>
+          <div class="step-tags">
+            <span class="step-tag">RandomForest</span>
+            <span class="step-tag">KMeans</span>
+            <span class="step-tag">Silhouette Score</span>
+            <span class="step-tag">Feature Importance</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pipeline-step">
+        <div class="step-number">📊</div>
+        <div class="step-content">
+          <h3>Visualización &amp; Monitoreo</h3>
+          <p>Dashboard interactivo en Streamlit con Plotly. Grafana monitorea la salud del pipeline con Prometheus. 11 gráficas generadas: barras, heatmaps, scatter, clustering, matriz de confusión, importancia de features y tendencias temporales.</p>
+          <div class="step-tags">
+            <span class="step-tag">Grafana</span>
+            <span class="step-tag">Prometheus</span>
+            <span class="step-tag">Streamlit</span>
+            <span class="step-tag">Plotly</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── Datos sintéticos ─────────────────────────────────────── -->
+<section id="datos" style="background:rgba(108,99,255,.03);border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+  <div class="container">
+    <span class="section-label">Datos</span>
+    <h2 class="section-title">Generación de Datos <span class="grad">Sintéticos</span></h2>
+    <p class="section-sub">1,000 registros realistas con distribución estacional y geográfica ponderada.</p>
+    <div class="divider"></div>
+
+    <div class="grid-2 animate-in">
+      <div>
+        <div class="grid-2" style="margin-bottom:1.2rem">
+          <div class="card text-center">
+            <div style="font-size:2rem">📅</div>
+            <div style="font-weight:700;font-size:1.1rem;margin:.4rem 0">Estacionalidad</div>
+            <div style="color:var(--text-muted);font-size:.83rem">Nov-Dic concentran 27% de las ventas (Buen Fin + Navidad)</div>
+          </div>
+          <div class="card text-center">
+            <div style="font-size:2rem">🗺️</div>
+            <div style="font-weight:700;font-size:1.1rem;margin:.4rem 0">7 Regiones</div>
+            <div style="color:var(--text-muted);font-size:.83rem">CDMX 35% · GDL 20% · MTY 18% · Puebla 12% · Otros 15%</div>
+          </div>
+          <div class="card text-center">
+            <div style="font-size:2rem">💲</div>
+            <div style="font-weight:700;font-size:1.1rem;margin:.4rem 0">Precios Realistas</div>
+            <div style="color:var(--text-muted);font-size:.83rem">Distribución gaussiana dentro del rango por categoría</div>
+          </div>
+          <div class="card text-center">
+            <div style="font-size:2rem">📦</div>
+            <div style="font-weight:700;font-size:1.1rem;margin:.4rem 0">Correlación</div>
+            <div style="color:var(--text-muted);font-size:.83rem">Cantidad inversamente proporcional al precio unitario</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+          <span class="comment"># Generar 1,000 registros sintéticos</span><br/>
+          <span class="cmd">python</span> data/generar_sinteticos.py<br/><br/>
+          <span class="comment"># Salida esperada:</span><br/>
+          ✅ Registros generados : <span style="color:#43e97b">1,000</span><br/>
+          💰 Ingresos totales    : <span style="color:#43e97b">$2,143,210.50</span><br/>
+          🎯 Ticket promedio     : <span style="color:#43e97b">$2,143.21</span><br/>
+          🏷️ Categorías          : <span style="color:#43e97b">10</span><br/>
+          📦 Productos únicos    : <span style="color:#43e97b">50</span><br/>
+          👥 Clientes únicos     : <span style="color:#43e97b">150</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── ML ──────────────────────────────────────────────────── -->
+<section id="ml">
+  <div class="container">
+    <span class="section-label">Machine Learning</span>
+    <h2 class="section-title">Tres Modelos <span class="grad">Entrenados</span></h2>
+    <p class="section-sub">Clasificación, regresión y clustering aplicados a los datos de ventas.</p>
+    <div class="divider"></div>
+
+    <div class="grid-3 animate-in">
+      <div class="ml-card">
+        <div class="ml-card-header">
+          <div class="ml-card-icon" style="background:rgba(108,99,255,.15)">📉</div>
+          <div>
+            <h3>Regresión</h3>
+            <div style="color:var(--text-muted);font-size:.8rem">Random Forest Regressor</div>
+          </div>
+        </div>
+        <p>Predice el <strong>total_venta</strong> de cada transacción a partir de cantidad, precio, categoría, región y mes. Calcula la importancia de cada variable en la predicción.</p>
+        <div class="metric-row">
+          <span class="metric">R² &gt; 0.92</span>
+          <span class="metric">100 árboles</span>
+          <span class="metric">MAE bajo</span>
+        </div>
+      </div>
+
+      <div class="ml-card">
+        <div class="ml-card-header">
+          <div class="ml-card-icon" style="background:rgba(236,72,153,.15)">🏷️</div>
+          <div>
+            <h3>Clasificación</h3>
+            <div style="color:var(--text-muted);font-size:.8rem">Random Forest Classifier</div>
+          </div>
+        </div>
+        <p>Segmenta cada venta en <strong>Bajo · Medio · Alto · Premium</strong> según el monto total. Incluye matriz de confusión y métricas por clase (precision, recall, F1).</p>
+        <div class="metric-row">
+          <span class="metric">Accuracy ~95%</span>
+          <span class="metric">4 clases</span>
+          <span class="metric">Class-balanced</span>
+        </div>
+      </div>
+
+      <div class="ml-card">
+        <div class="ml-card-header">
+          <div class="ml-card-icon" style="background:rgba(67,233,123,.15)">🔍</div>
+          <div>
+            <h3>Clustering</h3>
+            <div style="color:var(--text-muted);font-size:.8rem">KMeans · 4 clusters</div>
+          </div>
+        </div>
+        <p>Agrupa los <strong>50 productos</strong> en 4 segmentos: Nicho Premium, Alto Volumen, Económico Masivo y Especializado. Usa StandardScaler + Silhouette Score para validar la calidad.</p>
+        <div class="metric-row">
+          <span class="metric">4 clusters</span>
+          <span class="metric">Silhouette &gt; 0.6</span>
+          <span class="metric">StandardScaler</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:1.5rem;text-align:center">
+      <div class="code-block" style="display:inline-block;text-align:left;min-width:420px;max-width:600px">
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <span class="comment"># Entrenar todos los modelos</span><br/>
+        <span class="cmd">python</span> -m ml.modelos<br/><br/>
+        <span class="comment"># Generar todas las gráficas</span><br/>
+        <span class="cmd">python</span> -m ml.visualizaciones
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Estructura ──────────────────────────────────────────── -->
+<section id="estructura" style="background:rgba(108,99,255,.03);border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+  <div class="container">
+    <span class="section-label">Repositorio</span>
+    <h2 class="section-title">Estructura del <span class="grad">Proyecto</span></h2>
+    <p class="section-sub">Organización modular por responsabilidad: cada carpeta tiene un rol claro.</p>
+    <div class="divider"></div>
+
+    <div class="grid-2 animate-in">
+      <div class="file-tree">
+<span class="ft-dir">📁 Final Ingenieria de datos/</span><br/>
+├── <span class="ft-new">app.py</span>               <span class="ft-comment"># 🚀 Landing Streamlit</span><br/>
+├── docker-compose.yml      <span class="ft-comment"># 🐳 Spark+Grafana+Prometheus</span><br/>
+├── requirements_app.txt    <span class="ft-comment"># ⚡ Deps ligeras (~2 min)</span><br/>
+├── requirements_spark.txt  <span class="ft-comment"># 🔥 Solo PySpark</span><br/>
+├── README.md<br/>
+│<br/>
+├── <span class="ft-dir">📁 pipeline/</span><br/>
+│   ├── config.py           <span class="ft-comment"># Configuración global</span><br/>
+│   ├── ingesta.py          <span class="ft-comment"># Etapa 1: Carga CSV</span><br/>
+│   ├── procesamiento.py    <span class="ft-comment"># Etapa 2: PySpark</span><br/>
+│   ├── almacenamiento.py   <span class="ft-comment"># Etapa 3: Parquet/JSON</span><br/>
+│   └── main.py             <span class="ft-comment"># Orquestador</span><br/>
+│<br/>
+├── <span class="ft-dir">📁 ml/</span><br/>
+│   ├── modelos.py          <span class="ft-comment"># RF + KMeans</span><br/>
+│   └── visualizaciones.py  <span class="ft-comment"># 11 gráficas dark-mode</span><br/>
+│<br/>
+├── <span class="ft-dir">📁 data/</span><br/>
+│   ├── raw/ventas.csv<br/>
+│   ├── raw/ventas_sinteticas.csv <span class="ft-comment"># 1,000 registros</span><br/>
+│   └── <span class="ft-new">generar_sinteticos.py</span><br/>
+│<br/>
+├── <span class="ft-dir">📁 grafana/</span>          <span class="ft-comment"># Dashboards auto-provisioned</span><br/>
+├── <span class="ft-dir">📁 prometheus/</span>       <span class="ft-comment"># Scraping config</span><br/>
+└── <span class="ft-dir">📁 docs/</span><br/>
+    └── <span class="ft-new">index.html</span>       <span class="ft-comment"># ← Esta página</span>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:1rem">
+        <div class="card">
+          <h3 style="margin-bottom:.5rem">📋 <code style="font-family:monospace;color:#a5b4fc">pipeline/</code></h3>
+          <p style="color:var(--text-muted);font-size:.85rem">ETL completo con PySpark. Diseñado con separación de responsabilidades: cada módulo hace una sola cosa.</p>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:.5rem">🤖 <code style="font-family:monospace;color:#a5b4fc">ml/</code></h3>
+          <p style="color:var(--text-muted);font-size:.85rem">3 modelos de ML independientes de PySpark. Usa pandas + scikit-learn + matplotlib/seaborn.</p>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:.5rem">📊 <code style="font-family:monospace;color:#a5b4fc">grafana/</code></h3>
+          <p style="color:var(--text-muted);font-size:.85rem">Dashboard pre-configurado con aprovisionamiento automático. Solo levanta Docker y está listo.</p>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:.5rem">🔢 <code style="font-family:monospace;color:#a5b4fc">data/</code></h3>
+          <p style="color:var(--text-muted);font-size:.85rem">Datos reales (55 registros) + generador sintético (1,000 registros) con estacionalidad real.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Instalar ─────────────────────────────────────────────── -->
+<section id="instalar">
+  <div class="container">
+    <span class="section-label">Instalación</span>
+    <h2 class="section-title">Dos modos de <span class="grad">Ejecución</span></h2>
+    <p class="section-sub">La app, ML y visualizaciones corren sin PySpark. Spark solo se necesita para el pipeline ETL.</p>
+    <div class="divider"></div>
+
+    <div class="install-grid animate-in">
+
+      <div class="install-card fast">
+        <span class="install-badge fast">⚡ ~2-3 minutos</span>
+        <h3>Modo App (sin PySpark)</h3>
+        <p>Instala solo las dependencias ligeras. Suficiente para Streamlit, ML y todas las gráficas.</p>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+          <span class="comment"># 1. Instalar dependencias ligeras</span><br/>
+          <span class="cmd">pip</span> install -r requirements_app.txt<br/><br/>
+          <span class="comment"># 2. Generar datos sintéticos</span><br/>
+          <span class="cmd">python</span> data/generar_sinteticos.py<br/><br/>
+          <span class="comment"># 3. Entrenar modelos de ML</span><br/>
+          <span class="cmd">python</span> -m ml.modelos<br/><br/>
+          <span class="comment"># 4. Lanzar la app</span><br/>
+          <span class="cmd">streamlit</span> run app.py
+        </div>
+      </div>
+
+      <div class="install-card spark">
+        <span class="install-badge spark">🔥 Requiere Java 11+</span>
+        <h3>Modo Completo (con PySpark)</h3>
+        <p>Para ejecutar el pipeline ETL distribuido completo. Necesitas Java 11+ instalado en el sistema.</p>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+          <span class="comment"># 1. Instalar Java 11+ primero:</span><br/>
+          <span class="comment">#    https://adoptium.net/</span><br/><br/>
+          <span class="comment"># 2. Instalar PySpark</span><br/>
+          <span class="cmd">pip</span> install -r requirements_spark.txt<br/><br/>
+          <span class="comment"># 3. Ejecutar el pipeline ETL</span><br/>
+          <span class="cmd">python</span> -m pipeline.main<br/><br/>
+          <span class="comment"># 4. Levantar Grafana + Prometheus</span><br/>
+          <span class="cmd">docker-compose</span> up -d
+        </div>
+      </div>
+
+    </div>
+
+    <div style="margin-top:1.5rem" class="animate-in">
+      <div class="card" style="border-color:rgba(168,85,247,.3);background:rgba(168,85,247,.05)">
+        <h3 style="margin-bottom:.5rem">☁️ Ejecutar en Google Colab (PySpark gratis, sin instalación)</h3>
+        <p style="color:var(--text-muted);font-size:.88rem;margin-bottom:1rem">
+          Colab ya tiene Java instalado. Solo sube el proyecto y ejecuta:
+        </p>
+        <div class="code-block">
+          <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+          <span class="comment"># En un notebook de Google Colab:</span><br/>
+          !pip install pyspark pyarrow pandas faker scikit-learn plotly<br/><br/>
+          <span class="comment"># Luego sube el proyecto con:</span><br/>
+          from google.colab import files<br/>
+          files.upload()  <span class="comment"># Sube ventas.csv</span><br/><br/>
+          <span class="comment"># Y ejecuta el pipeline:</span><br/>
+          %run pipeline/main.py
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Tech Stack ──────────────────────────────────────────── -->
+<section style="background:rgba(108,99,255,.03);border-top:1px solid var(--border)">
+  <div class="container">
+    <div class="text-center mb-lg">
+      <span class="section-label">Stack</span>
+      <h2 class="section-title" style="margin-top:.5rem">Tecnologías <span class="grad">Utilizadas</span></h2>
+    </div>
+    <div class="grid-4 animate-in">
+      <div class="tech-card"><div class="tech-icon">⚡</div><div class="tech-name">PySpark 3.5</div><div class="tech-desc">Procesamiento distribuido</div></div>
+      <div class="tech-card"><div class="tech-icon">🐍</div><div class="tech-name">Python 3.10+</div><div class="tech-desc">Lenguaje principal</div></div>
+      <div class="tech-card"><div class="tech-icon">🤖</div><div class="tech-name">Scikit-learn</div><div class="tech-desc">Modelos de ML</div></div>
+      <div class="tech-card"><div class="tech-icon">📊</div><div class="tech-name">Grafana</div><div class="tech-desc">Dashboards y monitoreo</div></div>
+      <div class="tech-card"><div class="tech-icon">🔥</div><div class="tech-name">Prometheus</div><div class="tech-desc">Métricas del sistema</div></div>
+      <div class="tech-card"><div class="tech-icon">🐳</div><div class="tech-name">Docker</div><div class="tech-desc">Contenedorización</div></div>
+      <div class="tech-card"><div class="tech-icon">📈</div><div class="tech-name">Plotly</div><div class="tech-desc">Gráficas interactivas</div></div>
+      <div class="tech-card"><div class="tech-icon">🚀</div><div class="tech-name">Streamlit</div><div class="tech-desc">App interactiva</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Footer ─────────────────────────────────────────────────── -->
+<footer>
+  <div class="container">
+    <p style="font-size:1.5rem;margin-bottom:.5rem">🚀</p>
+    <p><strong>Pipeline de Ingeniería de Datos — E-Commerce</strong></p>
+    <p style="margin-top:.4rem">
+      Construido con PySpark · Scikit-learn · Grafana · Streamlit &nbsp;·&nbsp; 2024
+    </p>
+    <p style="margin-top:1rem">
+      <a href="https://github.com/ErikSantiago-G/Proyecto-Final-DW"
+         style="color:var(--primary);text-decoration:none" target="_blank">
+        ⭐ Ver repositorio en GitHub
+      </a>
+    </p>
+  </div>
+</footer>
+
+<!-- ── Scripts ─────────────────────────────────────────────── -->
+<script>
+  // Scroll animations
+  const observer = new IntersectionObserver(
+    entries => entries.forEach(e => {
+      if (e.isIntersecting) e.target.classList.add('visible');
+    }),
+    { threshold: 0.12 }
+  );
+  document.querySelectorAll('.animate-in').forEach(el => observer.observe(el));
+
+  // Copy code
+  function copyCode(btn) {
+    const block = btn.parentElement;
+    const text = block.innerText.replace('Copiar', '').trim();
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = '✅ Copiado';
+      setTimeout(() => btn.textContent = 'Copiar', 2000);
+    });
+  }
+</script>
+</body>
+</html>

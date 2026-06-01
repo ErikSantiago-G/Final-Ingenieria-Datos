@@ -1,0 +1,12 @@
+# ============================================================
+# requirements_spark.txt — Solo PySpark (instalación pesada)
+# Solo necesario para ejecutar pipeline/main.py
+#
+#   pip install -r requirements_spark.txt
+#
+# ⚠️  Requiere Java 11+ instalado en el sistema:
+#      https://adoptium.net/
+# ============================================================
+
+pyspark>=3.5.0
+pyarrow>=14.0.0

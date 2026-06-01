@@ -1,0 +1,32 @@
+# ==============================================================
+# prometheus.yml — Configuración de Prometheus
+# Recolecta métricas del Spark Master y Worker
+# ==============================================================
+
+global:
+  scrape_interval: 15s      # Frecuencia de recolección
+  evaluation_interval: 15s  # Frecuencia de evaluación de reglas
+
+# ── Reglas de alerta (archivo externo opcional) ───────────────
+rule_files:
+  # - "alert_rules.yml"
+
+# ── Targets de scraping ───────────────────────────────────────
+scrape_configs:
+
+  # Prometheus se monitorea a sí mismo
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Spark Master metrics (JMX Exporter necesario en producción)
+  - job_name: "spark-master"
+    static_configs:
+      - targets: ["spark-master:8080"]
+    metrics_path: "/metrics/master/prometheus/"
+
+  # Spark Worker metrics
+  - job_name: "spark-worker"
+    static_configs:
+      - targets: ["spark-worker:8081"]
+    metrics_path: "/metrics/prometheus/"

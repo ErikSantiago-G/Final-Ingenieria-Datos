@@ -1,0 +1,45 @@
+# Byte-compiled
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Datos procesados y reportes (generados por el pipeline)
+data/processed/
+reports/
+logs/
+
+# Spark checkpoints y temporales
+spark-warehouse/
+derby.log
+metastore_db/
+
+# Parquet internos de Spark
+*.crc
+.part*
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Variables de entorno
+.env
+*.env
+
+# Grafana datos locales
+grafana/data/
